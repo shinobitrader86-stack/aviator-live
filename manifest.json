@@ -1,0 +1,18 @@
+{
+  "name": "Aviator Live — Contador de Velas",
+  "short_name": "Aviator Live",
+  "description": "Contador de velas do Aviator em tempo real com gráfico e termômetro de performance",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b0f17",
+  "theme_color": "#0b0f17",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎰</text></svg>",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

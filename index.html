@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#0b0f17">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎰</text></svg>">
+<title>🎰 Aviator Live — Contador de Velas</title>
+<style>
+  :root{--bg:#0b0f17;--card:#151b28;--border:#243049;--verde:#22c55e;--vermelho:#ef4444;--amarelo:#eab308;--azul:#3b82f6;--texto:#e6edf3;--texto2:#9aa7bd;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--texto);font-family:system-ui,sans-serif;min-height:100vh;}
+  .container{max-width:760px;margin:0 auto;padding:14px;}
+  h1{font-size:1.25rem;text-align:center;margin:10px 0 16px;} h1 span{color:var(--azul);}
+  .painel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:14px;}
+  label{display:block;font-size:.78rem;color:var(--texto2);margin:8px 0 4px;}
+  input{width:100%;padding:11px;border-radius:9px;border:1px solid var(--border);background:#0d1322;color:var(--texto);font-size:.95rem;}
+  .linha{display:flex;gap:8px;flex-wrap:wrap;} .linha input{flex:1;min-width:90px;}
+  .btns{display:flex;gap:8px;margin-top:12px;}
+  button{flex:1;padding:12px;border:0;border-radius:9px;font-weight:700;font-size:.95rem;cursor:pointer;}
+  #conectar{background:var(--verde);color:#04120a;} #parar{background:#7f1d1d;color:#fff;}
+  .status{display:flex;align-items:center;gap:8px;font-size:.85rem;margin-top:10px;}
+  .ponto{width:10px;height:10px;border-radius:50%;background:#6b7280;transition:.3s;}
+  .ponto.on{background:var(--verde);box-shadow:0 0 10px var(--verde);animation:pulso 1.2s infinite;}
+  @keyframes pulso{0%,100%{opacity:1}50%{opacity:.5}}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center;}
+  .card .rot{font-size:.72rem;color:var(--texto2);text-transform:uppercase;letter-spacing:.5px;}
+  .card .val{font-size:1.5rem;font-weight:800;margin-top:4px;} .card .sub{font-size:.72rem;color:var(--texto2);margin-top:2px;}
+  .verde{color:var(--verde);}.vermelho{color:var(--vermelho);}.amarelo{color:var(--amarelo);}.azul{color:var(--azul);}
+  .termo-box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:14px;}
+  .termo-box h2{font-size:.85rem;color:var(--texto2);margin-bottom:10px;text-align:center;}
+  .termo{display:flex;align-items:flex-end;justify-content:center;gap:14px;height:170px;}
+  .tubo{width:44px;height:150px;background:#0d1322;border:1px solid var(--border);border-radius:22px;position:relative;overflow:hidden;}
+  .nivel{position:absolute;bottom:0;left:0;right:0;height:20%;background:linear-gradient(180deg,#3b82f6,#22c55e);transition:height .6s;}
+  .rotulo{font-size:.85rem;font-weight:800;align-self:center;padding-bottom:8px;min-width:70px;text-align:center;}
+  .legenda{display:flex;justify-content:space-between;font-size:.68rem;color:var(--texto2);margin-top:8px;}
+  .graf-box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:14px;}
+  .graf-box h2{font-size:.85rem;color:var(--texto2);margin-bottom:10px;text-align:center;}
+  canvas{width:100%;height:220px;background:#0d1322;border-radius:9px;display:block;}
+  .hist-box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;}
+  .hist-box h2{font-size:.85rem;color:var(--texto2);margin-bottom:10px;text-align:center;}
+  .hist{display:flex;flex-wrap:wrap;gap:6px;max-height:160px;overflow-y:auto;}
+  .vela{width:38px;height:38px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:800;color:#fff;animation:entrar .3s;}
+  @keyframes entrar{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+  .v-verde{background:linear-gradient(135deg,#16a34a,#22c55e);box-shadow:0 0 8px rgba(34,197,94,.5);}
+  .v-vermelho{background:linear-gradient(135deg,#b91c1c,#ef4444);box-shadow:0 0 8px rgba(239,68,68,.5);}
+  .v-amarelo{background:linear-gradient(135deg,#a16207,#eab308);box-shadow:0 0 8px rgba(234,179,8,.5);}
+  .aviso{font-size:.7rem;color:var(--texto2);text-align:center;margin-top:16px;line-height:1.5;}
+  @media(min-width:600px){.grid{grid-template-columns:repeat(4,1fr);}}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🎰 Aviator Live <span>| Contador de Velas</span></h1>
+
+  <div class="painel">
+    <label>URL da API do tracker (cole uma vez — fica salva)</label>
+    <input id="apiUrl" placeholder="https://SEU-SERVICO.onrender.com">
+    <div class="linha">
+      <div><label>Limite da vela (x)</label><input id="limite" type="number" step="0.1" value="2"></div>
+      <div><label>Janela do termômetro</label><input id="janela" type="number" step="5" value="20"></div>
+    </div>
+    <div class="btns">
+      <button id="conectar">🔌 Conectar</button>
+      <button id="parar">⏹ Parar</button>
+    </div>
+    <div class="status"><span class="ponto" id="ponto"></span><span id="status">Desconectado</span></div>
+  </div>
+
+  <div class="grid">
+    <div class="card"><div class="rot">Total</div><div class="val azul" id="total">0</div><div class="sub">velas</div></div>
+    <div class="card"><div class="rot">Abaixo do limite</div><div class="val vermelho" id="abaixo">0</div><div class="sub" id="pctAbaixo">0%</div></div>
+    <div class="card"><div class="rot">Acima do limite</div><div class="val verde" id="acima">0</div><div class="sub" id="pctAcima">0%</div></div>
+    <div class="card"><div class="rot">Streak atual</div><div class="val amarelo" id="streak">0</div><div class="sub" id="streakTipo">—</div></div>
+  </div>
+
+  <div class="termo-box">
+    <h2>🌡️ TERMÔMETRO DE PERFORMANCE</h2>
+    <div class="termo"><div class="tubo"><div class="nivel" id="nivel"></div></div><div class="rotulo" id="termoRotulo">FRIO</div></div>
+    <div class="legenda"><span>❄️ FRIO (perdendo)</span><span>🔥 QUENTE (ganhando)</span></div>
+  </div>
+
+  <div class="graf-box"><h2>📊 GRÁFICO DE VELAS (últimas 50)</h2><canvas id="grafico"></canvas></div>
+  <div class="hist-box"><h2>🕯️ HISTÓRICO AO VIVO</h2><div class="hist" id="hist"></div></div>
+
+  <div class="aviso">Ferramenta de análise e observação. As rodadas são independentes — o gráfico e o
+  termômetro mostram o que já aconteceu, não preveem o próximo crash. Jogue com responsabilidade. 18+</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let velas = [], timer = null, visto = 0;
+
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+$('apiUrl').value = localStorage.getItem('apiUrl') || '';
+$('limite').value = localStorage.getItem('limite') || '2';
+$('janela').value = localStorage.getItem('janela') || '20';
+
+function conectar(){
+  const base = $('apiUrl').value.trim().replace(/\/+$/,'');
+  if(!base){ alert('Cole a URL da API do tracker primeiro.'); return; }
+  localStorage.setItem('apiUrl', base);
+  localStorage.setItem('limite', $('limite').value);
+  localStorage.setItem('janela', $('janela').value);
+  parar();
+  timer = setInterval(() => consultar(base), 2000);
+  consultar(base);
+}
+$('conectar').onclick = conectar;
+$('parar').onclick = parar;
+function parar(){
+  if(timer) clearInterval(timer);
+  timer = null;
+  $('status').textContent = 'Parado';
+  $('ponto').classList.remove('on');
+}
+
+async function consultar(base){
+  try{
+    const r = await fetch(base + '/api/rounds?limit=500');
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const dados = await r.json();
+    $('status').textContent = 'Conectado ao tracker';
+    $('ponto').classList.add('on');
+    if(!dados.rounds || !dados.rounds.length){ $('status').textContent = 'Aguardando dados...'; return; }
+    if(dados.rounds.length < visto) visto = 0;
+    const novas = dados.rounds.slice(visto);
+    if(novas.length){
+      velas.push(...novas.map(Number));
+      visto = dados.rounds.length;
+      atualizar();
+    }
+  }catch(e){
+    $('ponto').classList.remove('on');
+    $('status').textContent = 'API indisponível — tentando de novo...';
+  }
+}
+
+function atualizar(){
+  const limite = parseFloat($('limite').value);
+  const janela = parseInt($('janela').value) || 20;
+  const n = velas.length;
+  const abaixo = velas.filter(v => v < limite).length;
+  const acima = n - abaixo;
+
+  $('total').textContent = n;
+  $('abaixo').textContent = abaixo;
+  $('acima').textContent = acima;
+  $('pctAbaixo').textContent = (abaixo/n*100).toFixed(1)+'%';
+  $('pctAcima').textContent = (acima/n*100).toFixed(1)+'%';
+
+  let streak = 0, tipo = null;
+  for(let i=n-1; i>=0; i--){
+    const ehAbaixo = velas[i] < limite;
+    if(tipo === null){ tipo = ehAbaixo; streak = 1; }
+    else if(ehAbaixo === tipo) streak++;
+    else break;
+  }
+  $('streak').textContent = streak;
+  $('streakTipo').textContent = tipo ? '⬇ abaixo' : '⬆ acima';
+
+  const recentes = velas.slice(-janela);
+  const ganhou = recentes.filter(v => v >= limite).length;
+  atualizarTermometro(recentes.length ? ganhou/recentes.length : 0.5);
+  desenharGrafico(limite);
+
+  $('hist').innerHTML = velas.slice(-60).map(v => {
+    const cls = v < limite ? 'v-vermelho' : (v >= limite*2 ? 'v-verde' : 'v-amarelo');
+    return `<div class="vela ${cls}">${v.toFixed(1)}</div>`;
+  }).join('');
+}
+
+function atualizarTermometro(taxa){
+  const nivel = $('nivel'), rotulo = $('termoRotulo');
+  const pct = Math.round(taxa*100);
+  nivel.style.height = pct + '%';
+  nivel.style.background = taxa < 0.45 ? 'linear-gradient(180deg,#3b82f6,#60a5fa)'
+    : taxa < 0.55 ? 'linear-gradient(180deg,#eab308,#f59e0b)'
+    : 'linear-gradient(180deg,#f97316,#ef4444)';
+  rotulo.textContent = taxa < 0.45 ? 'FRIO ❄️' : taxa < 0.55 ? 'MORNO 🌤️' : 'QUENTE 🔥';
+  rotulo.style.color = taxa < 0.45 ? '#60a5fa' : taxa < 0.55 ? '#eab308' : '#ef4444';
+}
+
+function desenharGrafico(limite){
+  const cv = $('grafico'), ctx = cv.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W*dpr; cv.height = H*dpr;
+  ctx.scale(dpr,dpr); ctx.clearRect(0,0,W,H);
+
+  const dados = velas.slice(-50);
+  if(!dados.length){
+    ctx.fillStyle='#4b5563'; ctx.font='12px system-ui'; ctx.textAlign='center';
+    ctx.fillText('Aguardando velas...', W/2, H/2); return;
+  }
+  const max = Math.max(...dados, limite*1.2);
+  const n = dados.length, bw = W/n*0.7, gap = W/n*0.3;
+  dados.forEach((v,i)=>{
+    const x = i*(W/n)+gap/2, h = (v/max)*(H-16), y = H-8-h;
+    const cor = v < limite ? '#ef4444' : (v >= limite*2 ? '#22c55e' : '#eab308');
+    ctx.fillStyle = cor; ctx.shadowColor = cor; ctx.shadowBlur = 8;
+    ctx.fillRect(x,y,bw,h); ctx.shadowBlur = 0;
+  });
+  const ly = H-8-(limite/max)*(H-16);
+  ctx.strokeStyle = '#3b82f6'; ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(0,ly); ctx.lineTo(W,ly); ctx.stroke();
+  ctx.setLineDash([]); ctx.fillStyle = '#3b82f6'; ctx.font='10px system-ui';
+  ctx.fillText(limite+'x', 4, ly-4);
+}
+window.addEventListener('resize', () => { if(velas.length) desenharGrafico(parseFloat($('limite').value)); });
+</script>
+</body>
+</html>
